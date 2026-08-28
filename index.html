@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Roto Rankings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23c9082a'/%3E%3Cpath d='M4 50h92M50 4v92M14 14c20 20 20 52 0 72M86 14c-20 20-20 52 0 72' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --panel: #ffffff;
+    --text: #1a1d23;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #c9082a;
+    --accent-soft: #fdeef0;
+    --header-bg: #17408b;
+    --header-text: #ffffff;
+    --row-hover: #f1f4f9;
+    --stripe: #fafbfc;
+    --positive: #0f7b3d;
+    --negative: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --text: #e7e9ee;
+      --muted: #9aa1ac;
+      --border: #2a2e37;
+      --accent: #ff5c72;
+      --accent-soft: #2a161c;
+      --header-bg: #1b2f63;
+      --header-text: #f2f4f8;
+      --row-hover: #1f232c;
+      --stripe: #14161c;
+      --positive: #4ade80;
+      --negative: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    padding: 24px 28px 8px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 10px;
+  }
+  .controls {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 28px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--header-bg);
+    color: var(--header-text);
+  }
+  select, .view-toggle button {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .view-toggle { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .view-toggle button { border: none; border-radius: 0; }
+  .view-toggle button.active { background: var(--header-bg); color: var(--header-text); }
+  .search {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13.5px;
+    min-width: 180px;
+  }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 28px 48px;
+  }
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: auto;
+    max-height: 74vh;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--header-bg);
+    color: var(--header-text);
+    text-align: right;
+    padding: 9px 10px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    z-index: 2;
+  }
+  thead th:first-child, thead th:nth-child(2), thead th:nth-child(3) {
+    text-align: left;
+  }
+  thead th .arrow { opacity: 0.6; margin-left: 4px; font-size: 10px; }
+  tbody td {
+    padding: 7px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td:first-child, tbody td:nth-child(2), tbody td:nth-child(3) {
+    text-align: left;
+  }
+  tbody tr:nth-child(even) { background: var(--stripe); }
+  tbody tr:hover { background: var(--row-hover); }
+  td.rank { font-weight: 700; color: var(--accent); }
+  td.total { font-weight: 700; }
+  td.player { font-weight: 600; }
+  td.pos { color: var(--muted); }
+  .empty, .loading {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+  }
+  footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 28px 40px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NBA Roto Rankings</h1>
+  <div class="subtitle">PTS &middot; 3P &middot; TOV (fewest wins) &middot; BLK &middot; STL &middot; AST &middot; TRB &middot; FT% (volume-weighted) &middot; FG% (volume-weighted)</div>
+  <div class="meta-row">
+    <span id="lastUpdated">Loading&hellip;</span>
+    <span id="playerCount"></span>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="season">Season Totals</button>
+    <button class="tab-btn" data-tab="last10">Last 10 Days</button>
+    <button class="tab-btn" data-tab="last14">Last 14 Days</button>
+  </div>
+  <select id="seasonSelect"></select>
+  <div class="view-toggle" id="viewToggle">
+    <button class="active" data-view="score">Category scores</button>
+    <button data-view="raw">Raw stats</button>
+  </div>
+  <input class="search" id="search" type="text" placeholder="Filter player&hellip;">
+</div>
+
+<main>
+  <div class="table-wrap">
+    <table id="tbl">
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="body"><tr><td class="loading">Loading rankings&hellip;</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  Ranking method: within each independent season (or rolling window), every player is ranked in each of
+  9 categories (PTS, 3P, TOV, BLK, STL, AST, TRB, FT%, FG%) and awarded points equal to their finish
+  position (best of N players scores N, worst scores 1; ties split the points evenly). Turnovers are
+  inverted so fewest turnovers scores highest. FT% and FG% are
+  ranked on a volume-weighted value &mdash; (player% &minus; league-average%) &times; attempts &mdash; so a
+  small sample can't outrank a high-volume, high-percentage shooter. The 9 category scores are summed into
+  Total, and Rank #1 is the highest Total. Source data: Basketball-Reference season totals and daily box
+  scores. Data refreshes nightly.
+</footer>
+
+<script>
+const COLUMNS = [
+  { key: "Rank",  label: "#",     cls: "rank",   sortKey: "Rank",  numeric: true },
+  { key: "Player",label: "Player",cls: "player", sortKey: "Player" },
+  { key: "Pos",   label: "Pos",   cls: "pos",     sortKey: "Pos" },
+  { cat: "PTS",  label: "PTS" },
+  { cat: "3P",   label: "3P" },
+  { cat: "TOV",  label: "TOV" },
+  { cat: "BLK",  label: "BLK" },
+  { cat: "STL",  label: "STL" },
+  { cat: "AST",  label: "AST" },
+  { cat: "TRB",  label: "TRB" },
+  { cat: "FT%",  label: "FT%" },
+  { cat: "FG%",  label: "FG%" },
+  { key: "Total", label: "TOTAL", cls: "total", sortKey: "Total", numeric: true },
+];
+
+let state = {
+  tab: "season",
+  view: "score",      // "score" | "raw"
+  season: null,        // selected season year for the season tab
+  seasons: [],
+  sortKey: "Rank",
+  sortAsc: true,
+  search: "",
+  cache: {},            // key -> parsed rows
+};
+
+function dataUrlFor(tab, seasonYear) {
+  if (tab === "season") return `data/rankings/season_${seasonYear}.json`;
+  if (tab === "last10") return `data/rankings/last10.json`;
+  return `data/rankings/last14.json`;
+}
+
+async function loadMeta() {
+  const res = await fetch("data/meta.json", { cache: "no-store" });
+  const meta = await res.json();
+  state.seasons = meta.seasons;
+  state.currentSeasonYear = meta.current_season_end_year;
+  state.season = meta.current_season_end_year;
+  const sel = document.getElementById("seasonSelect");
+  sel.innerHTML = "";
+  [...meta.seasons].reverse().forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = s.year;
+    opt.textContent = s.label + (s.year === meta.current_season_end_year ? " (current)" : "");
+    sel.appendChild(opt);
+  });
+  sel.value = state.season;
+  const dt = new Date(meta.last_updated_utc);
+  document.getElementById("lastUpdated").textContent =
+    "Last updated " + dt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+async function loadRows() {
+  const key = state.tab === "season" ? `season_${state.season}` : state.tab;
+  if (state.cache[key]) return state.cache[key];
+  const url = dataUrlFor(state.tab, state.season);
+  const body = document.getElementById("body");
+  body.innerHTML = `<tr><td class="loading" colspan="12">Loading&hellip;</td></tr>`;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    state.cache[key] = rows;
+    return rows;
+  } catch (e) {
+    return null;
+  }
+}
+
+function cellValue(row, col) {
+  if (col.key) return row[col.key];
+  if (state.view === "score") return row[`${col.cat}_score`];
+  // raw view
+  if (col.cat === "FT%" || col.cat === "FG%") return row[`${col.cat}_raw`];
+  return row[col.cat];
+}
+
+function formatValue(row, col, v) {
+  if (v === null || v === undefined) return "&mdash;";
+  if (col.cat === "FT%" || col.cat === "FG%") {
+    if (state.view === "raw") return (v * 100).toFixed(1) + "%";
+    return v.toFixed(1);
+  }
+  if (typeof v === "number") {
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  }
+  return v;
+}
+
+function render(rows) {
+  const headRow = document.getElementById("headRow");
+  headRow.innerHTML = "";
+  COLUMNS.forEach(col => {
+    const th = document.createElement("th");
+    const sortKey = col.sortKey || (state.view === "score" ? `${col.cat}_score` : (col.cat + (col.cat.includes("%") ? "_raw" : "")));
+    th.dataset.sortKey = sortKey;
+    let arrow = "";
+    if (state.sortKey === sortKey) arrow = `<span class="arrow">${state.sortAsc ? "&#9650;" : "&#9660;"}</span>`;
+    th.innerHTML = col.label + arrow;
+    th.addEventListener("click", () => {
+      if (state.sortKey === sortKey) state.sortAsc = !state.sortAsc;
+      else { state.sortKey = sortKey; state.sortAsc = col.key === "Rank" || col.key === "Player" || col.key === "Pos"; }
+      renderCurrent();
+    });
+    headRow.appendChild(th);
+  });
+
+  const body = document.getElementById("body");
+  if (!rows) {
+    body.innerHTML = `<tr><td class="empty" colspan="12">No data yet for this view. It fills in after the first nightly run.</td></tr>`;
+    document.getElementById("playerCount").textContent = "";
+    return;
+  }
+
+  let filtered = rows;
+  if (state.search.trim()) {
+    const q = state.search.trim().toLowerCase();
+    filtered = rows.filter(r => r.Player.toLowerCase().includes(q));
+  }
+
+  const sk = state.sortKey;
+  const sorted = [...filtered].sort((a, b) => {
+    let av, bv;
+    if (["Rank", "Player", "Pos", "Total"].includes(sk)) { av = a[sk]; bv = b[sk]; }
+    else {
+      const col = COLUMNS.find(c => c.cat && (state.view === "score" ? `${c.cat}_score` : (c.cat + (c.cat.includes("%") ? "_raw" : ""))) === sk);
+      av = cellValue(a, col); bv = cellValue(b, col);
+    }
+    if (av === null || av === undefined) av = state.sortAsc ? Infinity : -Infinity;
+    if (bv === null || bv === undefined) bv = state.sortAsc ? Infinity : -Infinity;
+    if (typeof av === "string") return state.sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return state.sortAsc ? av - bv : bv - av;
+  });
+
+  body.innerHTML = "";
+  sorted.forEach(row => {
+    const tr = document.createElement("tr");
+    COLUMNS.forEach(col => {
+      const td = document.createElement("td");
+      if (col.cls) td.className = col.cls;
+      const v = cellValue(row, col);
+      td.innerHTML = formatValue(row, col, v);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  document.getElementById("playerCount").textContent = `${sorted.length} players`;
+}
+
+async function renderCurrent() {
+  const rows = await loadRows();
+  render(rows);
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.tab = btn.dataset.tab;
+  document.getElementById("seasonSelect").style.display = state.tab === "season" ? "" : "none";
+  state.sortKey = "Rank"; state.sortAsc = true;
+  renderCurrent();
+});
+
+document.getElementById("viewToggle").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#viewToggle button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.view = btn.dataset.view;
+  renderCurrent();
+});
+
+document.getElementById("seasonSelect").addEventListener("change", e => {
+  state.season = parseInt(e.target.value, 10);
+  state.sortKey = "Rank"; state.sortAsc = true;
+  renderCurrent();
+});
+
+let searchDebounce;
+document.getElementById("search").addEventListener("input", e => {
+  clearTimeout(searchDebounce);
+  const val = e.target.value;
+  searchDebounce = setTimeout(() => { state.search = val; renderCurrent(); }, 150);
+});
+
+(async function init() {
+  try {
+    await loadMeta();
+  } catch (e) {
+    document.getElementById("lastUpdated").textContent = "No data yet — waiting for the first nightly run.";
+  }
+  renderCurrent();
+})();
+</script>
+</body>
+</html>
